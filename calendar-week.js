@@ -95,9 +95,14 @@ const CalendarWeek = (() => {
   const heightPx = item => (item.end - item.start) / MINUTES_PER_HOUR * PX_PER_HOUR;
   const topPx = (minutes, firstHour) => (minutes / MINUTES_PER_HOUR - firstHour) * PX_PER_HOUR;
 
-  function dayHeadHtml(day) {
+  // A Monday that isn't the first day shown starts a new calendar week: a double line before it (style.css),
+  // so a week that starts on another day still shows where one calendar week ends.
+  const MONDAY = 1;
+  const newWeek = (day, i) => (i > 0 && M.weekday(day) === MONDAY ? 'newweek' : '');
+
+  function dayHeadHtml(day, i) {
     return html`
-      <div class="${day === td() ? 'today' : ''}">
+      <div class="${day === td() ? 'today' : ''} ${newWeek(day, i)}">
         ${cap(UI.wd(day))}<small>${UI.dnum(day)} ${UI.mshort(day)}</small>
       </div>`;
   }
@@ -185,7 +190,7 @@ const CalendarWeek = (() => {
       return blockPiece(place, part.start, part.end, firstHour, top, content, { part: isPart, block });
     }).join('');
   }
-  function dayColumnHtml(day, firstHour, lastHour) {
+  function dayColumnHtml(day, i, firstHour, lastHour) {
     const blocks = Store.blocksOn(day);
     const today = day === td() ? 'today' : '', off = blocks.length ? '' : 'off', past = day < td() ? 'past' : '';
     const meetings = Agenda.on(day), sides = M.sideBySide(meetings);
@@ -193,7 +198,7 @@ const CalendarWeek = (() => {
     const blocksHtml = blocks.map(block => blockHtml(day, block, firstHour, meetings)).join('');
     const height = (lastHour - firstHour) * PX_PER_HOUR;
     return html`
-      <div class="col ${today} ${off} ${past}" style="--px:${PX_PER_HOUR}px;height:${height}px">
+      <div class="col ${today} ${off} ${past} ${newWeek(day, i)}" style="--px:${PX_PER_HOUR}px;height:${height}px">
         ${meetingsHtml}${blocksHtml}
       </div>`;
   }
@@ -205,7 +210,7 @@ const CalendarWeek = (() => {
     headEl.innerHTML = '<div></div>' + days.map(dayHeadHtml).join('');
     const { firstHour, lastHour } = hourRange(days);
     bodyEl.innerHTML = hoursColumnHtml(firstHour, lastHour)
-      + days.map(day => dayColumnHtml(day, firstHour, lastHour)).join('');
+      + days.map((day, i) => dayColumnHtml(day, i, firstHour, lastHour)).join('');
     renderLane(days, cols);
     fitBlocks();
   }
